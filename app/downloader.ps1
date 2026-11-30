@@ -747,6 +747,10 @@ if ($script:ytCode -ne 0) {
 
 # ---------- 5. save audio / process video for WhatsApp compatibility ----------
 function Move-Unique([string]$src, [string]$name) {
+    if (-not $src -or -not (Test-Path -LiteralPath $src -ErrorAction SilentlyContinue)) {
+        Write-Log "Move-Unique: source missing or null: '$src' (name: '$name')"
+        return $null
+    }
     New-Item -ItemType Directory -Force -Path $dest | Out-Null
     $base = [IO.Path]::GetFileNameWithoutExtension($name).Trim(' .')
     if (-not $base) { $base = 'Media' }
@@ -834,7 +838,12 @@ foreach ($f in $workFiles) {
     $display = $cleanBase + '.mp4'
     $inFile  = Join-Path $Work ("in$n$ext")            # plain ASCII names so ffmpeg never trips on Hindi/emoji titles
     $outFile = Join-Path $Out  ("out$n.mp4")
-    Move-Item -LiteralPath $f.FullName -Destination $inFile
+    try {
+        Move-Item -LiteralPath $f.FullName -Destination $inFile -ErrorAction Stop
+    } catch {
+        Write-Log "RENAME FAILED for '$($f.FullName)' -> '$inFile': $_"
+        continue
+    }
 
     $vcodec = $null
     $pix    = $null
@@ -902,6 +911,8 @@ foreach ($f in $workFiles) {
     }
     $saved += (Move-Unique $outFile $display)
 }
+
+$saved = @($saved | Where-Object { $_ -and (Test-Path -LiteralPath $_ -ErrorAction SilentlyContinue) })
 
 if ($saved.Count -eq 0) {
     Show-Toast 'ClipToast' 'Nothing was saved. Details are in log.txt in %LOCALAPPDATA%\ClipToast' $tag
