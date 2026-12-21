@@ -25,7 +25,7 @@ function Get-ClipToastLauncher {
     return $null
 }
 $ToastAppId = 'ClipToast'
-$AppVersion = '1.1.5'
+$AppVersion = '1.1.6'
 try { $AppVersion = (Get-Content -LiteralPath (Join-Path $AppDir 'version.txt') -Raw).Trim() } catch {}
 try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 } catch {}
 $ProgressPreference = 'SilentlyContinue'
@@ -416,8 +416,34 @@ $script:ToastSeq = 1
 $script:LogoPath = ''
 $script:LogoUri  = ''
 
+function Test-NotificationsEnabled {
+    try {
+        $globalKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\PushNotifications'
+        if (Test-Path -LiteralPath $globalKey) {
+            $globalProps = Get-ItemProperty -LiteralPath $globalKey -ErrorAction SilentlyContinue
+            if ($globalProps -and $null -ne $globalProps.ToastEnabled -and [int]$globalProps.ToastEnabled -eq 0) {
+                return $false
+            }
+        }
+        $notifKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Notifications\Settings\ClipToast'
+        if (Test-Path -LiteralPath $notifKey) {
+            $notifProps = Get-ItemProperty -LiteralPath $notifKey -ErrorAction SilentlyContinue
+            if ($notifProps -and $null -ne $notifProps.Enabled -and [int]$notifProps.Enabled -eq 0) {
+                return $false
+            }
+        }
+    } catch {}
+    return $true
+}
+
 function Initialize-Toast {
     try {
+        if (-not (Test-NotificationsEnabled)) {
+            $script:ToastOK  = $false
+            $script:Notifier = $null
+            return
+        }
+
         [void][Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime]
         [void][Windows.UI.Notifications.ToastNotification, Windows.UI.Notifications, ContentType = WindowsRuntime]
         [void][Windows.UI.Notifications.NotificationData, Windows.UI.Notifications, ContentType = WindowsRuntime]
@@ -452,17 +478,6 @@ function Initialize-Toast {
                 Set-ItemProperty -Path $regKey -Name 'ShowInSettings' -Value 1 -Type DWord -ErrorAction SilentlyContinue
             } catch { Write-Log "AppUserModelId registration notice: $_" }
         }
-
-        # Ensure notifications and banners are explicitly enabled for ClipToast in Windows Settings
-        try {
-            $notifKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Notifications\Settings\ClipToast'
-            if (-not (Test-Path -LiteralPath $notifKey)) {
-                New-Item -Path $notifKey -Force | Out-Null
-            }
-            Set-ItemProperty -Path $notifKey -Name 'Enabled' -Value 1 -Type DWord -ErrorAction SilentlyContinue
-            Set-ItemProperty -Path $notifKey -Name 'ShowBanners' -Value 1 -Type DWord -ErrorAction SilentlyContinue
-            Set-ItemProperty -Path $notifKey -Name 'ShowInActionCenter' -Value 1 -Type DWord -ErrorAction SilentlyContinue
-        } catch { Write-Log "Notification settings registration notice: $_" }
 
         if ($needProto) {
             try {

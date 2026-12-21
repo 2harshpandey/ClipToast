@@ -283,19 +283,34 @@ $form.Controls.Add($btnCheck)
 $btnTestToast = New-Object System.Windows.Forms.Button
 $btnTestToast.Text = 'Test Notification'; $btnTestToast.Location = New-Object System.Drawing.Point(170, 450); $btnTestToast.Size = New-Object System.Drawing.Size(130, 28)
 $btnTestToast.Add_Click({
-    Initialize-Toast
-    $notifKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Notifications\Settings\ClipToast'
-    $enabled = $true
+    $notifKey  = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Notifications\Settings\ClipToast'
+    $globalKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\PushNotifications'
+    $enabled   = $true
+    $banners   = $true
     try {
-        $val = (Get-ItemProperty -Path $notifKey -Name 'Enabled' -ErrorAction SilentlyContinue).Enabled
-        if ($val -eq 0) { $enabled = $false }
+        if (Test-Path -LiteralPath $globalKey) {
+            $gp = Get-ItemProperty -LiteralPath $globalKey -ErrorAction SilentlyContinue
+            if ($gp -and $null -ne $gp.ToastEnabled -and [int]$gp.ToastEnabled -eq 0) { $enabled = $false }
+        }
+        if (Test-Path -LiteralPath $notifKey) {
+            $np = Get-ItemProperty -LiteralPath $notifKey -ErrorAction SilentlyContinue
+            if ($np) {
+                if ($null -ne $np.Enabled -and [int]$np.Enabled -eq 0) { $enabled = $false }
+                if ($null -ne $np.ShowBanners -and [int]$np.ShowBanners -eq 0) { $banners = $false }
+            }
+        }
     } catch {}
 
-    Show-Toast 'ClipToast Notification Test' 'If you see this popup, your Windows notifications are working perfectly!'
     if (-not $enabled) {
-        [void][System.Windows.Forms.MessageBox]::Show("Note: Notifications for ClipToast were previously disabled in Windows Settings.`n`nClipToast has re-enabled them, but if no popup appeared, please check Windows Settings -> System -> Notifications.", "ClipToast", [System.Windows.Forms.MessageBoxButtons]::OK, [System.Windows.Forms.MessageBoxIcon]::Warning)
+        [void][System.Windows.Forms.MessageBox]::Show("Notifications are currently disabled in Windows Settings.`n`nClipToast respects your Windows notification preference. Enable notifications under Windows Settings -> System -> Notifications if you want to see toast popups.", "ClipToast", [System.Windows.Forms.MessageBoxButtons]::OK, [System.Windows.Forms.MessageBoxIcon]::Warning)
     } else {
-        [void][System.Windows.Forms.MessageBox]::Show("Test notification dispatched!`n`nA toast popup should appear on your screen.`n`nIf no popup appeared, check Windows Settings -> System -> Notifications (or Focus Assist / Do Not Disturb).", "ClipToast", [System.Windows.Forms.MessageBoxButtons]::OK, [System.Windows.Forms.MessageBoxIcon]::Information)
+        Initialize-Toast
+        Show-Toast 'ClipToast Notification Test' 'If you see this popup, your Windows notifications are working perfectly!'
+        if (-not $banners) {
+            [void][System.Windows.Forms.MessageBox]::Show("Test notification sent to Action Center, but notification banners are currently disabled for ClipToast in Windows Settings.`n`nEnable 'Show notification banners' under Windows Settings -> System -> Notifications -> ClipToast if you want popup banners.", "ClipToast", [System.Windows.Forms.MessageBoxButtons]::OK, [System.Windows.Forms.MessageBoxIcon]::Information)
+        } else {
+            [void][System.Windows.Forms.MessageBox]::Show("Test notification dispatched!`n`nA toast popup should appear on your screen.`n`nIf no popup appeared, check Windows Settings -> System -> Notifications (or Focus Assist / Do Not Disturb).", "ClipToast", [System.Windows.Forms.MessageBoxButtons]::OK, [System.Windows.Forms.MessageBoxIcon]::Information)
+        }
     }
 })
 $form.Controls.Add($btnTestToast)

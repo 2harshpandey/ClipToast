@@ -5,7 +5,7 @@ Unicode true
   !define APP_NAME "ClipToast"
 !endif
 !ifndef APP_VERSION
-  !define APP_VERSION "1.1.5"
+  !define APP_VERSION "1.1.6"
 !endif
 !ifndef UPDATE_URL
   !define UPDATE_URL "https://github.com/2harshpandey/ClipToast/releases/latest/download/latest.json"
@@ -20,7 +20,7 @@ Unicode true
 
 Name "${APP_NAME}"
 !ifndef OUT_FILE
-  !define OUT_FILE "release\ClipToastSetup-v1.1.5.exe"
+  !define OUT_FILE "release\ClipToastSetup-v1.1.6.exe"
 !endif
 OutFile "${OUT_FILE}"
 InstallDir "$LOCALAPPDATA\ClipToast"
@@ -30,14 +30,14 @@ ManifestDPIAware true
 SetCompressor zlib
 CRCCheck on
 BrandingText "${APP_NAME} ${APP_VERSION}"
-VIProductVersion "1.1.5.0"
+VIProductVersion "1.1.6.0"
 VIAddVersionKey "ProductName" "${APP_NAME}"
 VIAddVersionKey "FileDescription" "${APP_NAME} - Seamless Windows Clipboard Media Downloader"
 VIAddVersionKey "FileVersion" "${APP_VERSION}"
 VIAddVersionKey "ProductVersion" "${APP_VERSION}"
 VIAddVersionKey "LegalCopyright" "Copyright (C) 2026 ClipToast"
 VIAddVersionKey "CompanyName" "ClipToast"
-VIAddVersionKey "OriginalFilename" "ClipToastSetup-v1.1.5.exe"
+VIAddVersionKey "OriginalFilename" "ClipToastSetup-v1.1.6.exe"
 
 Var DownloadDir
 
@@ -267,11 +267,6 @@ Section "Install"
   WriteRegStr HKCU "Software\Classes\AppUserModelId\ClipToast" "DisplayName" "${APP_NAME}"
   WriteRegStr HKCU "Software\Classes\AppUserModelId\ClipToast" "IconUri" "$INSTDIR\cliptoast.png"
   WriteRegDWORD HKCU "Software\Classes\AppUserModelId\ClipToast" "ShowInSettings" 1
-
-  ; Ensure toast notification banners are enabled in Windows Settings
-  WriteRegDWORD HKCU "Software\Microsoft\Windows\CurrentVersion\Notifications\Settings\ClipToast" "Enabled" 1
-  WriteRegDWORD HKCU "Software\Microsoft\Windows\CurrentVersion\Notifications\Settings\ClipToast" "ShowBanners" 1
-  WriteRegDWORD HKCU "Software\Microsoft\Windows\CurrentVersion\Notifications\Settings\ClipToast" "ShowInActionCenter" 1
 
   ; Register cliptoast:// protocol for toast actions (Cancel, Open, Play)
   WriteRegStr HKCU "Software\Classes\cliptoast" "" "URL:ClipToast Protocol"
